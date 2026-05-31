@@ -1,0 +1,154 @@
+*notes.txt*    Per-project markdown notes with hierarchy
+
+==============================================================================
+CONTENTS                                                        *notes-contents*
+
+  1. Introduction ......................... |notes-introduction|
+  2. Setup ................................ |notes-setup|
+  3. Storage .............................. |notes-storage|
+  4. Keymaps .............................. |notes-keymaps|
+  5. Tree panel ........................... |notes-tree|
+  6. Commands ............................. |notes-commands|
+  7. Configuration ........................ |notes-config|
+
+==============================================================================
+1. INTRODUCTION                                             *notes-introduction*
+
+nvim-notes provides per-project notes as markdown files organized in a folder
+hierarchy. Browse them in a tree panel, fuzzy-find and grep across them, and
+capture new notes quickly. The picker uses snacks.nvim when present and falls
+back to |vim.ui.select| / quickfix otherwise.
+
+==============================================================================
+2. SETUP                                                           *notes-setup*
+
+>lua
+    require("notes").setup({})
+<
+With lazy.nvim, pass `opts = {}` and `dependencies = { "folke/snacks.nvim" }`.
+
+==============================================================================
+3. STORAGE                                                       *notes-storage*
+
+A "project" is the git toplevel of the current file, else the cwd.
+
+Centralized (default): >
+    ~/.local/share/nvim/notes/<sanitized-project-path>/
+<
+In-repo (auto): when the project root contains any marker — `.notes/`,
+`notes/`, `.notesrc`, `.nvim-notes`, `.nvim.lua`, `.lazy.lua`, `.nvimrc` —
+notes live in the repo's `.notes/` (or an existing `notes/`).
+
+Override with `location = "central" | "repo" | "auto"`.
+
+==============================================================================
+4. KEYMAPS                                                       *notes-keymaps*
+
+Under the configurable `prefix` (default `<leader>zn`): >
+    <prefix>n   Toggle notes tree
+    <prefix>f   Find note (project)
+    <prefix>F   Find note (all projects)
+    <prefix>g   Grep notes
+    <prefix>c   Capture / new note
+    <prefix>d   Daily note
+    <prefix>i   Project index note
+    <prefix>o   Open last note
+    <prefix>p   Switch project notes
+    <prefix>b   Backlinks to current note
+    <prefix>x   Find broken links
+<
+Set `prefix = false` to bind everything yourself against the |notes-api|.
+
+                                                                  *notes-folders*
+Notes nest in folders. Create folders in the tree (`A`), or type a path when
+capturing — folders are created on demand. The last segment is the note title: >
+    <prefix>c  ->  "arch/storage design"  ->  arch/storage-design.md
+<
+                                                                    *notes-links*
+Inside a note buffer (a markdown file under a notes dir): >
+    [[          (insert) pick a note, insert [[relative/path]]
+    gf          (normal) follow [[link]] under cursor; creates it if missing
+    <prefix>b   backlinks to the current note (quickfix)
+    <prefix>x   list broken links across the project (quickfix)
+<
+Link targets are paths relative to the notes dir without `.md`
+(e.g. [[architecture/storage-design]]); bare basenames also resolve.
+
+`links.completion` chooses how `[[` completion works: "picker" (default, a
+buffer-local insert-mode mapping that opens a picker), "blink" (a blink.cmp
+source — register it and drop the [[ mapping), or "none". For blink: >lua
+    -- in your blink.cmp opts
+    sources = {
+      default = { "lsp", "path", "snippets", "buffer", "notes" },
+      providers = { notes = { module = "notes.blink", name = "Notes" } },
+    }
+    -- in notes setup
+    require("notes").setup({ links = { completion = "blink" } })
+<
+
+==============================================================================
+5. TREE PANEL                                                       *notes-tree*
+
+Buffer-local mappings: >
+    <CR> / o    Open note / toggle folder
+    l / h       Expand / collapse folder
+    a           New note
+    A           New folder
+    r           Rename
+    d           Delete
+    m           Move
+    y           Yank path
+    R           Refresh
+    q / <Esc>   Close panel
+    ?           Help
+<
+                                                                    *notes-api*
+The public Lua API mirrors the keymaps: >lua
+    require("notes").toggle()
+    require("notes").find()        -- or .find_all()
+    require("notes").grep()
+    require("notes").capture()
+    require("notes").daily()
+    require("notes").index()
+    require("notes").open_last()
+    require("notes").switch_project()
+    require("notes").open(path)    -- open an arbitrary note
+<
+==============================================================================
+6. COMMANDS                                                     *notes-commands*
+
+  :Notes          Toggle notes tree
+  :NotesFind      Find note (project)
+  :NotesFindAll   Find note (all projects)
+  :NotesGrep      Grep notes
+  :NotesCapture   Capture / new note
+  :NotesDaily     Daily note
+  :NotesIndex     Project index note
+  :NotesProjects  Switch project notes
+  :NotesBacklinks Backlinks to current note
+  :NotesBrokenLinks  Find broken links
+
+==============================================================================
+7. CONFIGURATION                                                  *notes-config*
+
+Defaults: >lua
+    require("notes").setup({
+      prefix   = "<leader>zn",
+      panel    = "float",        -- "float" | "split"
+      width    = 36,
+      location = "auto",         -- "auto" | "central" | "repo"
+      central_dir = vim.fn.stdpath("data") .. "/notes",
+      repo_markers = {
+        ".notes", "notes", ".notesrc", ".nvim-notes",
+        ".nvim.lua", ".lazy.lua", ".nvimrc",
+      },
+      daily = { subdir = "journal", format = "%Y-%m-%d" },
+      links = {
+        completion = "picker", -- "picker" | "blink" | "none"
+        insert_key = "[[",     -- insert trigger when completion == "picker"
+        follow_key = "gf",     -- normal-mode follow-link key
+      },
+      icons = { dir = "󰉋", dir_open = "󰝰", note = "󰈙", daily = "󰃭" },
+    })
+<
+vim:tw=78:ts=8:ft=help:norl:
